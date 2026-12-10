@@ -102,6 +102,22 @@ runs:
           | python3 -c "import json, os, sys; d=json.load(sys.stdin); m=os.path.realpath(os.environ['MANIFEST']); p=next(p for p in d['packages'] if os.path.realpath(p['manifest_path']) == m); print(p['name']); print(d['target_directory'])")
         crate_name="${metadata[0]}"
         target_dir="${metadata[1]}"
+        resolve_out() {
+          local profile_dir="$1"
+          local direct="$target_dir/dx/$crate_name/$profile_dir/web/public"
+          if [ -d "$direct" ]; then
+            echo "$direct"
+            return 0
+          fi
+          shopt -s nullglob
+          local scoped=("$target_dir"/dx/*/"$crate_name"/"$profile_dir"/web/public)
+          shopt -u nullglob
+          if [ "${#scoped[@]}" -eq 1 ] && [ -d "${scoped[0]}" ]; then
+            echo "${scoped[0]}"
+            return 0
+          fi
+          return 1
+        }
         if [ -n "$PROFILE" ]; then
           if [ "$PROFILE" = "dev" ] || [ "$PROFILE" = "debug" ]; then
             candidates=("debug" "release")
@@ -110,8 +126,7 @@ runs:
           fi
           out=""
           for profile_dir in "${candidates[@]}"; do
-            candidate="$target_dir/dx/$crate_name/$profile_dir/web/public"
-            if [ -d "$candidate" ]; then
+            if candidate="$(resolve_out "$profile_dir")"; then
               out="$candidate"
               break
             fi
@@ -122,7 +137,7 @@ runs:
         else
           profile_dir="release"
           if [ "$RELEASE" != "true" ]; then profile_dir="debug"; fi
-          out="$target_dir/dx/$crate_name/$profile_dir/web/public"
+          out="$(resolve_out "$profile_dir" || echo "$target_dir/dx/$crate_name/$profile_dir/web/public")"
         fi
         if [ ! -d "$out" ]; then
           echo "Expected output directory not found at $out" >&2
