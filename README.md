@@ -149,7 +149,8 @@ Run `dx build --web` with typed inputs for the common flags. Returns the path to
 | `ssg` | `"false"` | When `"true"`, adds `--fullstack --ssg`. |
 | `features` | `""` | Cargo features passed as one `--features` value. |
 | `no-default-features` | `"false"` | When `"true"`, adds `--no-default-features`. |
-| `release` | `"true"` | When `"true"`, adds `--release`. |
+| `release` | `"true"` | When `"true"`, adds `--release` (ignored when `profile` is set). |
+| `profile` | `""` | Cargo profile passed as `--profile <value>` instead of `--release`. |
 | `debug-symbols` | `"true"` | When `"false"`, adds `--debug-symbols false`. |
 | `base-path` | `""` | Adds `--base-path <value>` when set. |
 | `output-dir` | `""` | Explicit built asset directory to return instead of resolving the standard Dioxus output path. |
@@ -325,6 +326,7 @@ Builds a Dioxus web app and uploads a deployable Pages artifact (with metadata t
 | `ssg` | `false` | When `true`, adds `--fullstack --ssg`. |
 | `features` | `""` | Cargo features passed as one `--features` value. |
 | `no-default-features` | `false` | When `true`, adds `--no-default-features`. |
+| `profile` | `""` | Cargo profile passed as `--profile <value>` instead of `--release`. |
 | `debug-symbols` | `true` | When `false`, adds `--debug-symbols false`. |
 | `base-path` | `""` | Adds `--base-path <value>`. PR previews are built under `<base-path>/pr-preview/pr-<N>`. |
 | `artifact-retention-days` | `7` | Retention for the uploaded artifact. |

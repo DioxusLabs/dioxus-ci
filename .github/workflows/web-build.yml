@@ -15,6 +15,10 @@ on:
       no-default-features:
         type: boolean
         default: false
+      profile:
+        description: Cargo profile to build with. When empty, builds with `--release`.
+        type: string
+        default: ""
       debug-symbols:
         type: boolean
         default: true
@@ -93,12 +97,13 @@ jobs:
               output.write(f"target-folder={target_folder}\n")
           PY
       - id: build
-        uses: ealmloff/dioxus-ci/actions/build-web@main
+        uses: DioxusLabs/dioxus-ci/actions/build-web@main
         with:
           working-directory: ${{ inputs.working-directory }}
           ssg: ${{ inputs.ssg }}
           features: ${{ inputs.features }}
           no-default-features: ${{ inputs.no-default-features }}
+          profile: ${{ inputs.profile }}
           debug-symbols: ${{ inputs.debug-symbols }}
           base-path: ${{ steps.paths.outputs.build-base-path }}
       - name: Stage pages artifact

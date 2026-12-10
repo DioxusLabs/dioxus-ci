@@ -18,9 +18,13 @@ inputs:
     required: false
     default: "false"
   release:
-    description: When `true`, adds `--release`
+    description: When `true`, adds `--release` (ignored when `profile` is set)
     required: false
     default: "true"
+  profile:
+    description: Cargo profile to build with. When set, adds `--profile <value>` instead of `--release`.
+    required: false
+    default: ""
   debug-symbols:
     description: When `false`, adds `--debug-symbols false`
     required: false
@@ -48,6 +52,7 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         RELEASE: ${{ inputs.release }}
+        PROFILE: ${{ inputs.profile }}
         SSG: ${{ inputs.ssg }}
         NO_DEFAULT_FEATURES: ${{ inputs.no-default-features }}
         FEATURES: ${{ inputs.features }}
@@ -56,7 +61,11 @@ runs:
       run: |
         set -euo pipefail
         args=(--web)
-        if [ "$RELEASE" = "true" ]; then args+=(--release); fi
+        if [ -n "$PROFILE" ]; then
+          args+=(--profile "$PROFILE")
+        elif [ "$RELEASE" = "true" ]; then
+          args+=(--release)
+        fi
         if [ "$SSG" = "true" ]; then args+=(--fullstack --ssg); fi
         if [ "$NO_DEFAULT_FEATURES" = "true" ]; then args+=(--no-default-features); fi
         if [ -n "$FEATURES" ]; then args+=(--features "$FEATURES"); fi
@@ -69,6 +78,7 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         RELEASE: ${{ inputs.release }}
+        PROFILE: ${{ inputs.profile }}
         OUTPUT_DIR: ${{ inputs.output-dir }}
       run: |
         set -euo pipefail
@@ -92,9 +102,28 @@ runs:
           | python3 -c "import json, os, sys; d=json.load(sys.stdin); m=os.path.realpath(os.environ['MANIFEST']); p=next(p for p in d['packages'] if os.path.realpath(p['manifest_path']) == m); print(p['name']); print(d['target_directory'])")
         crate_name="${metadata[0]}"
         target_dir="${metadata[1]}"
-        profile_dir="release"
-        if [ "$RELEASE" != "true" ]; then profile_dir="debug"; fi
-        out="$target_dir/dx/$crate_name/$profile_dir/web/public"
+        if [ -n "$PROFILE" ]; then
+          if [ "$PROFILE" = "dev" ] || [ "$PROFILE" = "debug" ]; then
+            candidates=("debug" "release")
+          else
+            candidates=("release" "debug")
+          fi
+          out=""
+          for profile_dir in "${candidates[@]}"; do
+            candidate="$target_dir/dx/$crate_name/$profile_dir/web/public"
+            if [ -d "$candidate" ]; then
+              out="$candidate"
+              break
+            fi
+          done
+          if [ -z "$out" ]; then
+            out="$target_dir/dx/$crate_name/${candidates[0]}/web/public"
+          fi
+        else
+          profile_dir="release"
+          if [ "$RELEASE" != "true" ]; then profile_dir="debug"; fi
+          out="$target_dir/dx/$crate_name/$profile_dir/web/public"
+        fi
         if [ ! -d "$out" ]; then
           echo "Expected output directory not found at $out" >&2
           echo "Available paths under $target_dir/dx:" >&2
